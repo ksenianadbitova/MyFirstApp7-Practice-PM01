@@ -21,7 +21,7 @@
         <ListView
             android:id="@+id/lvScreens"
             android:layout_width="match_parent"
-            android:layout_height="187dp"
+            android:layout_height="314dp"
             android:layout_marginBottom="32dp" />
 
         <!-- Разделитель -->

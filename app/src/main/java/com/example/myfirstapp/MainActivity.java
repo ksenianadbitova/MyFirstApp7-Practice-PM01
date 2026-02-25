@@ -42,7 +42,8 @@ public class MainActivity extends AppCompatActivity {
                 "Открыть профиль",
                 "Открыть экран с расчётом",
                 "Открыть экран настроек",
-                "Каталог картинок"  // 4-й пункт (позиция 3)
+                "Каталог картинок",
+                "Медиа"
         };
 
         ArrayAdapter<String> navAdapter = new ArrayAdapter<>(
@@ -59,8 +60,10 @@ public class MainActivity extends AppCompatActivity {
                     intent = new Intent(MainActivity.this, CalcActivity.class);
                 } else if (position == 2) {
                     intent = new Intent(MainActivity.this, SettingsActivity.class);
-                } else if (position == 3) {  // НОВЫЙ ПУНКТ - Каталог картинок
+                } else if (position == 3) {
                     intent = new Intent(MainActivity.this, GalleryActivity.class);
+                } else if (position == 4) {  // Новый пункт - Медиа
+                    intent = new Intent(MainActivity.this, MediaActivity.class);
                 } else {
                     return;
                 }
