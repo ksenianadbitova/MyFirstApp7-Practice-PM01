@@ -9,19 +9,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
-    private static final String DATABASE_NAME = "TasksDB.db";
+    private static final String DATABASE_NAME = "tasks.db";
     private static final int DATABASE_VERSION = 1;
-
-    public static final String TABLE_TASKS = "tasks";
-    public static final String COLUMN_ID = "id";
-    public static final String COLUMN_TITLE = "title";
-    public static final String COLUMN_DESC = "description";
-
-    private static final String CREATE_TABLE =
-            "CREATE TABLE " + TABLE_TASKS + " (" +
-                    COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                    COLUMN_TITLE + " TEXT NOT NULL, " +
-                    COLUMN_DESC + " TEXT NOT NULL)";
+    private static final String TABLE_TASKS = "tasks";
+    private static final String COLUMN_ID = "id";
+    private static final String COLUMN_TITLE = "title";
+    private static final String COLUMN_DESCRIPTION = "description";
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -29,7 +22,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL(CREATE_TABLE);
+        String createTable = "CREATE TABLE " + TABLE_TASKS + " (" +
+                COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                COLUMN_TITLE + " TEXT, " +
+                COLUMN_DESCRIPTION + " TEXT)";
+        db.execSQL(createTable);
     }
 
     @Override
@@ -38,82 +35,54 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    // CREATE - добавление задачи
-    public boolean addTask(String title, String desc) {
+    public boolean addTask(String title, String description) {
         SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues cv = new ContentValues();
-        cv.put(COLUMN_TITLE, title);
-        cv.put(COLUMN_DESC, desc);
-        long result = db.insert(TABLE_TASKS, null, cv);
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_TITLE, title);
+        values.put(COLUMN_DESCRIPTION, description);
+        long result = db.insert(TABLE_TASKS, null, values);
         db.close();
-        return result != -1; // вернет true, если вставка успешна
+        return result != -1;
     }
 
     public List<Task> getAllTasks() {
-        List<Task> tasks = new ArrayList<>();
+        List<Task> taskList = new ArrayList<>();
+        String query = "SELECT * FROM " + TABLE_TASKS + " ORDER BY " + COLUMN_ID + " DESC";
         SQLiteDatabase db = this.getReadableDatabase();
-        // Добавлена сортировка по COLUMN_TITLE в порядке возрастания (ASC)
-        Cursor cursor = db.query(TABLE_TASKS, null, null, null, null, null, COLUMN_TITLE + " ASC");
+        Cursor cursor = db.rawQuery(query, null);
 
         if (cursor.moveToFirst()) {
             do {
-                Task task = new Task();
-                task.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID)));
-                task.setTitle(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TITLE)));
-                task.setDescription(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DESC)));
-                tasks.add(task);
+                int id = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID));
+                String title = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TITLE));
+                String description = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DESCRIPTION));
+                taskList.add(new Task(id, title, description));
             } while (cursor.moveToNext());
         }
         cursor.close();
         db.close();
-        return tasks;
+        return taskList;
     }
 
-    // UPDATE - обновление задачи
-    public boolean updateTask(Task task) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues cv = new ContentValues();
-        cv.put(COLUMN_TITLE, task.getTitle());
-        cv.put(COLUMN_DESC, task.getDescription());
+    public Task getTask(int id) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.query(TABLE_TASKS, new String[]{COLUMN_ID, COLUMN_TITLE, COLUMN_DESCRIPTION},
+                COLUMN_ID + "=?", new String[]{String.valueOf(id)}, null, null, null);
 
-        int result = db.update(TABLE_TASKS, cv, COLUMN_ID + "=?",
-                new String[]{String.valueOf(task.getId())});
-        db.close();
-        return result > 0;
-    }
-
-    // SEARCH - поиск задач по названию
-    public List<Task> searchTasks(String query) {
-        List<Task> tasks = new ArrayList<>();
-        try {
-            SQLiteDatabase db = this.getReadableDatabase();
-            String selection = COLUMN_TITLE + " LIKE ?";
-            String[] selectionArgs = {"%" + query + "%"};
-            Cursor cursor = db.query(TABLE_TASKS, null, selection, selectionArgs, null, null, COLUMN_TITLE + " ASC");
-
-            if (cursor.moveToFirst()) {
-                do {
-                    Task task = new Task();
-                    task.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID)));
-                    task.setTitle(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TITLE)));
-                    task.setDescription(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DESC)));
-                    tasks.add(task);
-                } while (cursor.moveToNext());
-            }
+        Task task = null;
+        if (cursor != null && cursor.moveToFirst()) {
+            String title = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TITLE));
+            String description = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DESCRIPTION));
+            task = new Task(id, title, description);
             cursor.close();
-            db.close();
-        } catch (Exception e) {
-            android.util.Log.e("DatabaseHelper", "Search error: " + e.getMessage());
         }
-        return tasks;
+        db.close();
+        return task;
     }
 
-    // DELETE - удаление задачи по ID
-    public boolean deleteTask(int id) {
+    public void deleteTask(int id) {
         SQLiteDatabase db = this.getWritableDatabase();
-        int result = db.delete(TABLE_TASKS, COLUMN_ID + "=?",
-                new String[]{String.valueOf(id)});
+        db.delete(TABLE_TASKS, COLUMN_ID + "=?", new String[]{String.valueOf(id)});
         db.close();
-        return result > 0;
     }
 }

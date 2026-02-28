@@ -1,7 +1,6 @@
 package com.example.myfirstapp;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.view.LayoutInflater;
@@ -20,17 +19,22 @@ public class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.GalleryV
 
     private Context context;
     private List<GalleryItem> items;
+    private OnItemClickListener listener;
 
-    public GalleryAdapter(Context context, List<GalleryItem> items) {
+    public interface OnItemClickListener {
+        void onItemClick(GalleryItem item);
+    }
+
+    public GalleryAdapter(Context context, List<GalleryItem> items, OnItemClickListener listener) {
         this.context = context;
         this.items = items;
+        this.listener = listener;
     }
 
     @NonNull
     @Override
     public GalleryViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context)
-                .inflate(R.layout.item_gallery, parent, false);
+        View view = LayoutInflater.from(context).inflate(R.layout.item_gallery, parent, false);
         return new GalleryViewHolder(view);
     }
 
@@ -40,37 +44,26 @@ public class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.GalleryV
         holder.tvTitle.setText(item.getTitle());
         holder.tvDescription.setText(item.getDescription());
 
-        // Загрузка картинки из assets/images
         try {
-            InputStream is = context.getAssets()
-                    .open("images/" + item.getImageFileName());
+            InputStream is = context.getAssets().open("images/" + item.getImageFileName());
             Bitmap bitmap = BitmapFactory.decodeStream(is);
             holder.ivImage.setImageBitmap(bitmap);
             is.close();
         } catch (Exception e) {
             e.printStackTrace();
-            // При ошибке оставляем дефолтную картинку
+            holder.ivImage.setImageResource(android.R.drawable.ic_menu_gallery);
         }
 
-        // Обработчик клика на элемент - открывает GalleryDetailsActivity
-        holder.itemView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(context, GalleryDetailsActivity.class);
-                intent.putExtra("title", item.getTitle());
-                intent.putExtra("description", item.getDescription());
-                intent.putExtra("imageFileName", item.getImageFileName());
-                context.startActivity(intent);
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onItemClick(item);
             }
         });
     }
 
     @Override
-    public int getItemCount() {
-        return items.size();
-    }
+    public int getItemCount() { return items.size(); }
 
-    // Метод для обновления списка (для фильтрации)
     public void updateList(List<GalleryItem> newList) {
         this.items = newList;
         notifyDataSetChanged();

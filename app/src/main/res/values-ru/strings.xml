@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Моё приложение</string>
+    <string name="home_title">Главная</string>
+    <string name="gallery_title">Галерея</string>
+    <string name="media_title">Медиа</string>
+    <string name="settings_title">Настройки</string>
+</resources>

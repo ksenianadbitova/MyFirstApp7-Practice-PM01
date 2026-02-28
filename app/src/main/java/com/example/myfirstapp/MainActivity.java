@@ -1,216 +1,35 @@
 package com.example.myfirstapp;
 
-import android.annotation.SuppressLint;
-import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ListView;
-import android.widget.TextView;
-import android.widget.Toast;
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import java.util.ArrayList;
-import java.util.List;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.navigation.NavController;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.navigation.ui.NavigationUI;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
 
-    // SQLite переменные
-    DatabaseHelper dbHelper;
-    ListView listViewTasks;
-    ArrayAdapter<String> tasksAdapter;
-    List<Task> tasks = new ArrayList<>();
-    int selectedTaskId = -1;
-
-    // Для статистики
-    TextView tvStats;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);
+        boolean isDark = prefs.getBoolean("dark_theme", false);
+
+        if (isDark) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        } else {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        }
+
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        setContentView(R.layout.activity_main_nav);
 
-        // ========== НАВИГАЦИЯ lvScreens ==========
-        @SuppressLint({"MissingInflatedId", "LocalSuppress"})
-        ListView lvScreens = findViewById(R.id.lvScreens);
+        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
+                .findFragmentById(R.id.nav_host_fragment);
+        NavController navController = navHostFragment.getNavController();
 
-        // Массив пунктов меню (С КАТАЛОГОМ КАРТИНОК)
-        String[] screens = {
-                "Открыть профиль",
-                "Открыть экран с расчётом",
-                "Открыть экран настроек",
-                "Каталог картинок",
-                "Медиа"
-        };
-
-        ArrayAdapter<String> navAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_list_item_1, screens);
-        lvScreens.setAdapter(navAdapter);
-
-        lvScreens.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                Intent intent;
-                if (position == 0) {
-                    intent = new Intent(MainActivity.this, ProfileActivity.class);
-                } else if (position == 1) {
-                    intent = new Intent(MainActivity.this, CalcActivity.class);
-                } else if (position == 2) {
-                    intent = new Intent(MainActivity.this, SettingsActivity.class);
-                } else if (position == 3) {
-                    intent = new Intent(MainActivity.this, GalleryActivity.class);
-                } else if (position == 4) {  // Новый пункт - Медиа
-                    intent = new Intent(MainActivity.this, MediaActivity.class);
-                } else {
-                    return;
-                }
-                startActivity(intent);
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-            }
-        });
-
-        // ========== ИНИЦИАЛИЗАЦИЯ SQLite ==========
-        dbHelper = new DatabaseHelper(this);
-        listViewTasks = findViewById(R.id.listViewTasks);
-
-        // Инициализация TextView для статистики
-        tvStats = findViewById(R.id.tvStats);
-
-        // 1. Кнопка "Добавить задачу"
-        Button btnAdd = findViewById(R.id.btnAdd);
-        btnAdd.setOnClickListener(v -> addTask());
-
-        // 2. Кнопка "Обновить список"
-        findViewById(R.id.btnRefresh).setOnClickListener(v -> refreshTasksList());
-
-        // 3. НОВЫЙ ПОИСК
-        EditText etSearch = findViewById(R.id.etSearch);
-        findViewById(R.id.btnSearch).setOnClickListener(v -> {
-            String query = etSearch.getText().toString().trim();
-            if (!query.isEmpty()) {
-                try {
-                    tasks.clear();
-                    tasks.addAll(dbHelper.searchTasks(query));
-                    refreshTasksList();
-                    Toast.makeText(this, "🔍 Найдено: " + tasks.size() + " задач", Toast.LENGTH_SHORT).show();
-                } catch (Exception e) {
-                    Toast.makeText(this, "❌ Ошибка поиска: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                }
-            } else {
-                refreshTasksList();  // Все задачи
-            }
-        });
-
-        // 4. Клик по задаче → DetailsActivity
-        listViewTasks.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                selectedTaskId = tasks.get(position).getId();
-                Intent intent = new Intent(MainActivity.this, DetailsActivity.class);
-                intent.putExtra("TASK_ID", selectedTaskId);
-                startActivityForResult(intent, 1);  // Код запроса 1
-
-                view.setBackgroundColor(getResources().getColor(android.R.color.holo_blue_light));
-                Toast.makeText(MainActivity.this, "📋 Детали задачи #" + selectedTaskId, Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        // 5. Кнопка "Удалить выбранную"
-        Button btnDelete = findViewById(R.id.btnDeleteSelected);
-        btnDelete.setOnClickListener(v -> {
-            if (selectedTaskId != -1) {
-                try {
-                    if (dbHelper.deleteTask(selectedTaskId)) {
-                        Toast.makeText(this, "🗑️ Задача #" + selectedTaskId + " удалена!", Toast.LENGTH_SHORT).show();
-                        refreshTasksList();
-                        selectedTaskId = -1;
-                    } else {
-                        Toast.makeText(this, "❌ Ошибка удаления из БД", Toast.LENGTH_SHORT).show();
-                    }
-                } catch (Exception e) {
-                    Toast.makeText(this, "💥 Ошибка БД: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                }
-            } else {
-                Toast.makeText(this, "⚠️ Выберите задачу кликом!", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        // Загрузка при старте
-        refreshTasksList();
-    }
-
-    // Метод добавления задачи
-    private void addTask() {
-        try {
-            EditText etTitle = findViewById(R.id.etTitle);
-            EditText etDesc = findViewById(R.id.etDesc);
-
-            String title = etTitle.getText().toString().trim();
-            String desc = etDesc.getText().toString().trim();
-
-            if (title.length() < 3) {
-                Toast.makeText(this, "⚠️ Название слишком короткое (минимум 3 символа)", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (desc.isEmpty()) {
-                Toast.makeText(this, "⚠️ Добавьте описание!", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            if (dbHelper.addTask(title, desc)) {
-                Toast.makeText(this, "✅ Задача '" + title + "' добавлена!", Toast.LENGTH_SHORT).show();
-                refreshTasksList();
-                etTitle.setText("");
-                etDesc.setText("");
-            } else {
-                Toast.makeText(this, "❌ Не удалось сохранить в БД", Toast.LENGTH_LONG).show();
-            }
-        } catch (Exception e) {
-            Toast.makeText(this, "💥 Критическая ошибка: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    // Обновление списка со статистикой и анимацией
-    private void refreshTasksList() {
-        try {
-            tasks.clear();
-            tasks.addAll(dbHelper.getAllTasks());
-
-            List<String> displayList = new ArrayList<>();
-            for (Task task : tasks) {
-                displayList.add("#" + task.getId() + " " + task.getTitle() + "\n  " + task.getDescription());
-            }
-
-            tasksAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_activated_1, displayList);
-            listViewTasks.setAdapter(tasksAdapter);
-            tasksAdapter.notifyDataSetChanged();
-
-            // Анимация появления
-            android.view.animation.Animation fadeIn = new android.view.animation.AlphaAnimation(0, 1);
-            fadeIn.setDuration(500);
-            listViewTasks.startAnimation(fadeIn);
-
-            // Обновление статистики
-            if (tvStats != null) {
-                tvStats.setText("📊 Всего задач: " + tasks.size());
-            }
-
-            Toast.makeText(this, "📊 Всего задач: " + tasks.size(), Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "❌ Ошибка загрузки списка: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    // Обновление после DetailsActivity
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 1 && resultCode == RESULT_OK) {
-            refreshTasksList();  // Перезагрузка после удаления/редактирования
-            Toast.makeText(this, "🔄 Список обновлен!", Toast.LENGTH_SHORT).show();
-        }
+        BottomNavigationView bottomNavigationView = findViewById(R.id.bottom_navigation_view);
+        NavigationUI.setupWithNavController(bottomNavigationView, navController);
     }
 }

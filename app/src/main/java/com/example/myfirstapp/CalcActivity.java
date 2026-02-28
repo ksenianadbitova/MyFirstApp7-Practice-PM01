@@ -9,8 +9,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.utils.MathUtils;
-
 public class CalcActivity extends AppCompatActivity {
 
     @Override
@@ -38,7 +36,7 @@ public class CalcActivity extends AppCompatActivity {
                 try {
                     int n1 = Integer.parseInt(n1Str);
                     int n2 = Integer.parseInt(n2Str);
-                    int sum = MathUtils.add(n1, n2);
+                    int sum = MathUtils.add(n1, n2); // Теперь используем локальный класс
                     tvResult.setText("Результат: " + sum);
                     Toast.makeText(CalcActivity.this, "Сумма: " + sum, Toast.LENGTH_SHORT).show();
                 } catch (NumberFormatException e) {
@@ -47,6 +45,4 @@ public class CalcActivity extends AppCompatActivity {
             }
         });
     }
-
-
 }

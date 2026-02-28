@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <!-- Главный фрагмент -->
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.example.myfirstapp.HomeFragment"
+        android:label="HomeFragment"
+        tools:layout="@layout/fragment_home">
+        <action
+            android:id="@+id/action_homeFragment_to_detailsFragment"
+            app:destination="@id/detailsFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_calcFragment"
+            app:destination="@id/calcFragment" />
+    </fragment>
+
+    <!-- Настройки -->
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.example.myfirstapp.SettingsFragment"
+        android:label="SettingsFragment"
+        tools:layout="@layout/fragment_settings" />
+
+    <!-- Галерея -->
+    <fragment
+        android:id="@+id/galleryFragment"
+        android:name="com.example.myfirstapp.GalleryFragment"
+        android:label="GalleryFragment">
+        <action
+            android:id="@+id/action_galleryFragment_to_fullscreenImageFragment"
+            app:destination="@id/fullscreenImageFragment" />
+    </fragment>
+
+    <!-- Медиа -->
+    <fragment
+        android:id="@+id/mediaFragment"
+        android:name="com.example.myfirstapp.MediaFragment"
+        android:label="MediaFragment" />
+
+    <!-- Детали задачи -->
+    <fragment
+        android:id="@+id/detailsFragment"
+        android:name="com.example.myfirstapp.DetailsFragment"
+        android:label="DetailsFragment"
+        tools:layout="@layout/fragment_details" />
+
+    <!-- Калькулятор -->
+    <fragment
+        android:id="@+id/calcFragment"
+        android:name="com.example.myfirstapp.CalcFragment"
+        android:label="Калькулятор"
+        tools:layout="@layout/fragment_calc" />
+
+    <!-- ПОЛНОЭКРАННЫЙ ПРОСМОТР - ЭТОТ ФРАГМЕНТ ОТСУТСТВОВАЛ -->
+    <fragment
+        android:id="@+id/fullscreenImageFragment"
+        android:name="com.example.myfirstapp.FullscreenImageFragment"
+        android:label="Полноэкранный просмотр"
+        tools:layout="@layout/fragment_fullscreen_image" />
+
+</navigation>
